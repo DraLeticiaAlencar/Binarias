@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRADING SNIPER PRO // Institutional Terminal</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- TailWind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- TradingView Widget Script -->
+    <script src="https://s3.tradingview.com/tv.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#07070a',
+                        darkCard: '#0d0d12',
+                        goldMet: '#D4AF37',
+                        goldGlow: '#c5a028',
+                        opGreen: '#00e49a',
+                        opRed: '#ff4466'
+                    },
+                    fontFamily: {
+                        rajdhani: ['Rajdhani', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #07070a;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: radial-gradient(circle at 50% 50%, #15141b 0%, #07070a 100%);
+            overflow-x: hidden;
+        }
+
+        /* Efeito Scanline sutil */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.15) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* Custom Scrollbar Premium */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07070a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D4AF37;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c5a028;
+        }
+
+        /* Animações */
+        @keyframes pulse-gold {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.02); }
+        }
+        .pulse-gold-glow {
+            animation: pulse-gold 2s infinite ease-in-out;
+        }
+        
+        @keyframes alert-pulse {
+            0%, 100% { background-color: rgba(212, 175, 55, 0.05); border-color: rgba(212, 175, 55, 0.2); }
+            50% { background-color: rgba(212, 175, 55, 0.2); border-color: rgba(212, 175, 55, 0.7); }
+        }
+        .pulse-alert-box {
+            animation: alert-pulse 1.5s infinite;
+        }
+
+        /* Checkbox customizado gold */
+        .chk-gold {
+            accent-color: #D4AF37;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen relative font-rajdhani selection:bg-goldMet selection:text-black">
+    
+    <!-- Efeito de scanline sutil institucional -->
+    <div class="scanlines"></div>
+
+    <!-- NOTIFICAÇÃO POPUP EM APP -->
+    <div id="toast" class="fixed top-6 right-6 z-50 transform translate-x-96 transition-transform duration-500 ease-out max-w-sm w-full bg-darkCard border-2 border-goldMet/60 shadow-[0_0_25px_rgba(212,175,55,0.15)] p-4 rounded-lg hidden">
+        <div class="flex items-start gap-3">
+            <div class="p-2 bg-goldMet/10 rounded-lg text-goldMet">
+                <i data-lucide="crosshair" class="w-6 h-6"></i>
+            </div>
+            <div class="flex-1">
+                <h4 class="text-sm font-bold tracking-widest text-goldMet uppercase font-mono">Sniper Triggered</h4>
+                <p id="toast-body" class="text-xs text-gray-300 font-mono mt-1 leading-relaxed">SINAL CONFIRMADO</p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-white">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD WRAPPER -->
+    <div class="min-h-screen flex flex-col justify-between">
+        
+        <!-- HEADER -->
+        <header class="border-b border-goldMet/10 bg-darkBg/90 backdrop-blur-md px-6 py-4 flex flex-wrap items-center justify-between gap-4 z-40 relative">
+            <div class="flex items-center gap-3">
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-goldMet to-yellow-600 opacity-30 blur"></div>
+                    <div class="relative bg-black border border-goldMet/40 p-1.5 rounded-full">
+                        <i data-lucide="target" class="w-6 h-6 text-goldMet"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-[0.25em] text-white uppercase flex items-center gap-2">
+                        Trading Sniper <span class="text-goldMet font-medium">Pro</span>
+                    </h1>
+                    <span class="text-[9px] font-mono tracking-widest text-goldMet/60 uppercase">High-Frequency Institutional Engine</span>
+                </div>
+            </div>
+
+            <!-- Header Status Metrics -->
+            <div class="flex flex-wrap items-center gap-6 text-xs font-mono">
+                <div class="hidden md:flex flex-col text-right">
+                    <span class="text-gray-500 text-[9px] uppercase tracking-wider">Server Status</span>
+                    <span class="text-opGreen font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-opGreen animate-ping"></span> ONLINE
+                    </span>
+                </div>
+                <div class="h-8 w-[1px] bg-goldMet/10 hidden md:block"></div>
+                
+                <div class="flex flex-col text-right">
+                    <span class="text-gray-500 text-[9px] uppercase tracking-wider">UTC Time (Real)</span>
+                    <span id="utc-clock" class="text-goldMet font-medium tracking-wider">00:00:00 UTC</span>
+                </div>
+                <div class="h-8 w-[1px] bg-goldMet/10"></div>
+
+                <!-- Sync & Audio Activator -->
+                <button id="auth-btn" onclick="initiateTerminal()" class="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-goldMet/20 to-goldMet/5 border border-goldMet/50 hover:border-goldMet hover:from-goldMet/30 rounded text-goldMet font-semibold transition-all duration-300">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span class="uppercase tracking-wider">Ativar Sinais de Áudio</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- LAYOUT DE 3 COLUNAS -->
+        <main class="flex-1 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-[1920px] mx-auto w-full z-10 relative">
+            
+            <!-- COLUNA 1: ATIVOS E SETUP DE DIREÇÃO (width: 3/12) -->
+            <section class="lg:col-span-3 flex flex-col gap-4">
+                
+                <!-- PAINEL DE CONTROLE INSTITUCIONAL -->
+                <div class="bg-darkCard border border-goldMet/10 rounded-xl p-5 relative overflow-hidden flex flex-col gap-4">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-goldMet/5 to-transparent rounded-bl-full pointer-events-none"></div>
+                    
+                    <div class="flex items-center gap-2 border-b border-goldMet/10 pb-3">
+                        <i data-lucide="sliders" class="w-4 h-4 text-goldMet"></i>
+                        <h3 class="text-xs uppercase font-bold tracking-widest text-goldMet">Configurações Base</h3>
+                    </div>
+
+                    <!-- Seleção de Par -->
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-[10px] uppercase font-mono tracking-wider text-gray-500">Par de Ativos</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="selectAsset('EURUSD')" id="btn-EURUSD" class="asset-btn active p-2 border border-goldMet bg-goldMet/10 text-goldMet font-mono text-xs font-bold rounded hover:bg-goldMet/5 transition-all text-center">EURUSD</button>
+                            <button onclick="selectAsset('GBPJPY')" id="btn-GBPJPY" class="asset-btn p-2 border border-goldMet/10 bg-transparent text-gray-400 font-mono text-xs font-medium rounded hover:border-goldMet/35 transition-all text-center">GBPJPY</button>
+                            <button onclick="selectAsset('EURJPY')" id="btn-EURJPY" class="asset-btn p-2 border border-goldMet/10 bg-transparent text-gray-400 font-mono text-xs font-medium rounded hover:border-goldMet/35 transition-all text-center">EURJPY</button>
+                            <button onclick="selectAsset('USDJPY')" id="btn-USDJPY" class="asset-btn p-2 border border-goldMet/10 bg-transparent text-gray-400 font-mono text-xs font-medium rounded hover:border-goldMet/35 transition-all text-center">USDJPY</button>
+                            <button onclick="selectAsset('GBPUSD')" id="btn-GBPUSD" class="asset-btn p-2 border border-goldMet/10 bg-transparent text-gray-400 font-mono text-xs font-medium rounded hover:border-goldMet/35 transition-all text-center">GBPUSD</button>
+                            <button onclick="selectAsset('EURGBP')" id="btn-EURGBP" class="asset-btn p-2 border border-goldMet/10 bg-transparent text-gray-400 font-mono text-xs font-medium rounded hover:border-goldMet/35 transition-all text-center">EURGBP</button>
+                        </div>
+                    </div>
+
+                    <!-- Direção da Operação -->
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-[10px] uppercase font-mono tracking-wider text-gray-500">Direção da Tendência</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectDirection('COMPRA')" id="btn-dir-compra" class="p-2.5 rounded border border-opGreen/20 bg-opGreen/5 text-opGreen font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300 shadow-[0_0_10px_rgba(0,228,154,0.05)]">
+                                <i data-lucide="trending-up" class="w-4 h-4"></i> COMPRA
+                            </button>
+                            <button onclick="selectDirection('VENDA')" id="btn-dir-venda" class="p-2.5 rounded border border-gray-800 bg-transparent text-gray-500 hover:text-opRed/80 hover:border-opRed/20 hover:bg-opRed/5 font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300">
+                                <i data-lucide="trending-down" class="w-4 h-4"></i> VENDA
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIMULADOR DE DETECÇÃO EM TEMPO REAL -->
+                <div class="bg-darkCard border border-goldMet/10 rounded-xl p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between border-b border-goldMet/10 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="terminal" class="w-4 h-4 text-goldMet"></i>
+                            <h3 class="text-xs uppercase font-bold tracking-widest text-goldMet">Monitor de Sinais</h3>
+                        </div>
+                        <span class="w-2 h-2 rounded-full bg-opGreen animate-pulse"></span>
+                    </div>
+
+                    <p class="text-xs text-gray-400 leading-relaxed font-mono">O terminal monitora a união de todas as confluências estruturais. Preencha o checklist ou force o acionamento total abaixo:</p>
+                    
+                    <button onclick="forceSyncAllConfluences()" class="w-full py-3 bg-gradient-to-r from-goldMet to-yellow-600 text-black font-bold tracking-widest text-xs uppercase rounded hover:shadow-[0_0_15px_rgba(212,175,55,0.4)] hover:brightness-110 transition-all duration-300 flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        Forçar Sinal (Confluência 100%)
+                    </button>
+                    
+                    <button onclick="resetChecklist()" class="w-full py-2 border border-gray-800 hover:border-gray-700 text-gray-400 text-xs font-semibold tracking-wider uppercase rounded transition-all">
+                        Desmarcar Checklist
+                    </button>
+                </div>
+            </section>
+
+            <!-- COLUNA 2: GRÁFICO TRADINGVIEW (width: 5/12) -->
+            <section class="lg:col-span-5 flex flex-col gap-4">
+                <div class="bg-darkCard border border-goldMet/10 rounded-xl p-4 flex-1 flex flex-col min-h-[500px] lg:min-h-0 relative">
+                    <!-- Detalhes do par no gráfico -->
+                    <div class="flex items-center justify-between mb-3 border-b border-goldMet/10 pb-3 font-mono">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-goldMet"></span>
+                            <span id="chart-pair-name" class="text-xs font-bold tracking-wider text-white">FX:EURUSD</span>
+                            <span class="px-1.5 py-0.5 bg-goldMet/10 text-goldMet rounded text-[9px] font-bold">M5 TIMEFRAME</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-[11px] text-gray-400">
+                            <div>BID: <span id="sim-bid" class="text-opGreen">1.08542</span></div>
+                            <div>ASK: <span id="sim-ask" class="text-opRed">1.08544</span></div>
+                            <div>SPREAD: <span class="text-goldMet">0.2 pips</span></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Container do Widget -->
+                    <div class="flex-1 bg-black/60 rounded overflow-hidden" id="tv-chart-container">
+                        <!-- Widget será injetado dinamicamente aqui -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUNA 3: CHECKLIST, CONFIDÊNCIA & GATILHO (width: 4/12) -->
+            <section class="lg:col-span-4 flex flex-col gap-4">
+                
+                <!-- CHECKLIST DINÂMICO (Começa todo Marcado) -->
+                <div class="bg-darkCard border border-goldMet/10 rounded-xl p-5 flex flex-col gap-4">
+                    <div class="flex items-center justify-between border-b border-goldMet/10 pb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="check-square" class="w-4 h-4 text-goldMet"></i>
+                            <h3 class="text-xs uppercase font-bold tracking-widest text-goldMet">Mapeador de Gatilho</h3>
+                        </div>
+                        <div class="text-[10px] font-mono uppercase bg-goldMet/10 px-2 py-0.5 rounded text-goldMet">Metodologia M5</div>
+                    </div>
+
+                    <!-- Lista de Checklist com pesos -->
+                    <div class="flex flex-col gap-2.5 font-mono text-xs">
+                        <!-- Item 1 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-d1" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Trend D1 Alinhada em <span class="text-goldMet font-semibold" id="chk-txt-d1">ALTA</span> (+15%)
+                            </span>
+                        </label>
+                        <!-- Item 2 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-h1" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Trend H1 Confirmando Direção (+15%)
+                            </span>
+                        </label>
+                        <!-- Item 3 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-wicks" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight" id="chk-txt-wicks">
+                                2 Pavios de VENDA conectando no mesmo nível (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 4 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-h-line" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Linha horizontal toca pavios no mesmo ponto (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 5 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-breakout" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Rompimento a favor da tendência confirmado (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 6 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-body" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Corpo rompeu entre 50% e 70% acima/abaixo (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 7 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-pullback" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Preço executou pullback de retorno (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 8 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-s-r" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight" id="chk-txt-s-r">
+                                Resistência virou Suporte (+5%)
+                            </span>
+                        </label>
+                        <!-- Item 9 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-rejection" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight">
+                                Padrão de rejeição na zona detectado (+5%)
+                            </span>
+                        </label>
+                        <!-- Item 10 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-rsi" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight" id="chk-txt-rsi">
+                                RSI(14) acima de 50 (Compra) (+10%)
+                            </span>
+                        </label>
+                        <!-- Item 11 -->
+                        <label class="flex items-start gap-2.5 cursor-pointer p-1.5 hover:bg-white/[0.02] rounded transition-all">
+                            <input type="checkbox" id="chk-stoch" onchange="calculateConfidence()" class="chk-gold mt-0.5" checked>
+                            <span class="text-gray-300 leading-tight" id="chk-txt-stoch">
+                                Estocástico cruzado pra CIMA (+10%)
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- HUD DE DECISÃO E CONFIDÊNCIA -->
+                <div class="bg-darkCard border border-goldMet/10 rounded-xl p-5 flex flex-col gap-4 relative">
+                    
+                    <div class="flex items-center justify-between border-b border-goldMet/10 pb-3">
+                        <span class="text-xs font-bold uppercase tracking-widest text-goldMet">Confidence HUD</span>
+                        <div id="candle-timer" class="flex items-center gap-1.5 px-2 py-0.5 bg-black rounded border border-goldMet/20 font-mono text-[11px] text-goldMet">
+                            <i data-lucide="clock" class="w-3 h-3"></i> PRÓX. VELA: <span id="countdown" class="font-bold font-mono">04:59</span>
+                        </div>
+                    </div>
+
+                    <!-- Circular Progress Meter & Status Badge -->
+                    <div class="flex items-center justify-around py-2">
+                        <!-- SVG Progress circle -->
+                        <div class="relative w-28 h-28 flex items-center justify-center">
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="56" cy="56" r="48" stroke="#121217" stroke-width="8" fill="transparent" />
+                                <circle id="progress-circle" cx="56" cy="56" r="48" stroke="#D4AF37" stroke-width="8" fill="transparent" 
+                                        stroke-dasharray="301.6" stroke-dashoffset="301.6" stroke-linecap="round" class="transition-all duration-500" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                                <span id="conf-pct" class="text-2xl font-bold text-white">0%</span>
+                                <span class="text-[8px] text-gray-500 uppercase tracking-widest">Confiança</span>
+                            </div>
+                        </div>
+
+                        <!-- Badge -->
+                        <div class="flex flex-col items-center gap-1">
+                            <span id="badge-status" class="px-3.5 py-1.5 bg-gray-900 border border-gray-800 rounded font-bold font-mono text-xs text-gray-400 tracking-wider">
+                                AGUARDANDO ⏳
+                            </span>
+                            <span id="verdict" class="text-[9px] font-mono uppercase tracking-widest text-gray-500 text-center mt-1">
+                                FRACO — NÃO OPERE
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- PULSING BANNER - GATILHO ATIVO -->
+                    <div id="trigger-banner" class="hidden p-3 rounded text-center font-bold tracking-widest text-xs uppercase text-black bg-goldMet pulse-alert-box flex items-center justify-center gap-2">
+                        <i data-lucide="zap" class="w-4 h-4 animate-bounce"></i>
+                        PRÓXIMA VELA — ENTRE AGORA!
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- SECÇÃO INFERIOR: HISTÓRICO DE SINAIS INSTITUCIONAIS -->
+        <footer class="p-4 w-full max-w-[1920px] mx-auto z-10 relative">
+            <div class="bg-darkCard border border-goldMet/10 rounded-xl p-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-goldMet/10 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-goldMet"></i>
+                        <h3 class="text-xs uppercase font-bold tracking-widest text-goldMet">Histórico de Sinais do Sniper</h3>
+                    </div>
+                    <span class="text-[10px] font-mono uppercase text-gray-500">Resultados da Sessão Recente</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left font-mono text-xs border-collapse">
+                        <thead>
+                            <tr class="text-gray-500 border-b border-gray-900 pb-2">
+                                <th class="py-2 px-3">HORÁRIO (UTC)</th>
+                                <th class="py-2 px-3">ATIVO</th>
+                                <th class="py-2 px-3">DIREÇÃO</th>
+                                <th class="py-2 px-3 text-right">ENTRADA</th>
+                                <th class="py-2 px-3 text-right">SL (STOP)</th>
+                                <th class="py-2 px-3 text-right">TP (ALVO)</th>
+                                <th class="py-2 px-3 text-center">CONFIANÇA</th>
+                                <th class="py-2 px-3 text-center">STATUS</th>
+                                <th class="py-2 px-3 text-center">AÇÃO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody" class="divide-y divide-gray-900/40">
+                            <!-- Pre-filled simulation entries -->
+                            <tr class="hover:bg-white/[0.01] transition-all">
+                                <td class="py-3 px-3 text-gray-400">22:15:00 UTC</td>
+                                <td class="py-3 px-3 text-white font-bold">EURUSD</td>
+                                <td class="py-3 px-3"><span class="text-opGreen font-semibold">COMPRA 📈</span></td>
+                                <td class="py-3 px-3 text-right text-gray-300">1.08510</td>
+                                <td class="py-3 px-3 text-right text-opRed/70">1.08440</td>
+                                <td class="py-3 px-3 text-right text-opGreen/70">1.08670</td>
+                                <td class="py-3 px-3 text-center text-goldMet font-bold">95%</td>
+                                <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 bg-opGreen/10 text-opGreen text-[10px] font-bold rounded">GREEN ✅</span></td>
+                                <td class="py-3 px-3 text-center">
+                                    <button onclick="copySignal('EURUSD', 'COMPRA', '1.08510', '1.08440', '1.08670', '95%')" class="text-goldMet hover:text-white transition-all text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 mx-auto font-mono">
+                                        <i data-lucide="copy" class="w-3 h-3"></i> COPIAR
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01] transition-all">
+                                <td class="py-3 px-3 text-gray-400">21:40:00 UTC</td>
+                                <td class="py-3 px-3 text-white font-bold">GBPJPY</td>
+                                <td class="py-3 px-3"><span class="text-opRed font-semibold">VENDA 📉</span></td>
+                                <td class="py-3 px-3 text-right text-gray-300">191.450</td>
+                                <td class="py-3 px-3 text-right text-opRed/70">191.600</td>
+                                <td class="py-3 px-3 text-right text-opGreen/70">191.000</td>
+                                <td class="py-3 px-3 text-center text-goldMet font-bold">100%</td>
+                                <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 bg-opRed/10 text-opRed text-[10px] font-bold rounded">STOP ❌</span></td>
+                                <td class="py-3 px-3 text-center">
+                                    <button onclick="copySignal('GBPJPY', 'VENDA', '191.450', '191.600', '191.000', '100%')" class="text-goldMet hover:text-white transition-all text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 mx-auto font-mono">
+                                        <i data-lucide="copy" class="w-3 h-3"></i> COPIAR
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- AUDIO SYNTH & SYSTEM INTERACTION SCRIPTS -->
+    <script>
+        // System variables
+        let selectedAsset = 'EURUSD';
+        let selectedDirection = 'COMPRA';
+        let confidenceScore = 0;
+        let audioCtx = null;
+        let notificationsEnabled = false;
+        let lastCandleBlockId = null;
+        let terminalSynchronized = false;
+        
+        // Evita múltiplos disparos simultâneos para a mesma configuração
+        let signalTriggeredForCurrentSetup = false; 
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Standard tradingview mapping
+        const symbolMapping = {
+            'EURUSD': 'EURUSD',
+            'GBPJPY': 'GBPJPY',
+            'EURJPY': 'EURJPY',
+            'USDJPY': 'USDJPY',
+            'GBPUSD': 'GBPUSD',
+            'EURGBP': 'EURGBP'
+        };
+
+        // Escuta o primeiro clique em qualquer parte do corpo para liberar o áudio/voz de forma amigável
+        document.body.addEventListener('click', () => {
+            if (!terminalSynchronized) {
+                initiateTerminal(true); 
+            }
+        }, { once: true });
+
+        // Retorna a string de horário real do servidor/UTC de forma segura e padronizada
+        function getRealUTCTimeString(includeSeconds = true) {
+            const now = new Date();
+            const h = String(now.getUTCHours()).padStart(2, '0');
+            const m = String(now.getUTCMinutes()).padStart(2, '0');
+            const s = String(now.getUTCSeconds()).padStart(2, '0');
+            return includeSeconds ? `${h}:${m}:${s} UTC` : `${h}:${m} UTC`;
+        }
+
+        // Initialize App on window load
+        window.addEventListener('load', () => {
+            loadTradingViewWidget(symbolMapping[selectedAsset]);
+            
+            // Define o bloco inicial para evitar disparos falsos no carregamento inicial
+            const now = new Date();
+            const utcMinutes = now.getUTCMinutes();
+            const currentCandleBlock = Math.floor(utcMinutes / 5);
+            lastCandleBlockId = `${now.getUTCHours()}:${currentCandleBlock}`;
+
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+            updateClock();
+            setInterval(updateClock, 1000);
+            simulateTicks();
+            setInterval(simulateTicks, 2000);
+            adaptChecklistText();
+
+            // Começa no modo AGUARDE
+            resetChecklistToWaitState();
+        });
+
+        // Clock logic - Horário UTC Real no cabeçalho
+        function updateClock() {
+            document.getElementById('utc-clock').innerText = getRealUTCTimeString(true);
+        }
+
+        // Simula variação de ticks bid/ask
+        function simulateTicks() {
+            const basePrices = {
+                'EURUSD': 1.08500,
+                'GBPJPY': 191.450,
+                'EURJPY': 163.200,
+                'USDJPY': 155.600,
+                'GBPUSD': 1.27200,
+                'EURGBP': 0.85200
+            };
+            const bp = basePrices[selectedAsset];
+            const randomChange = (Math.random() - 0.5) * (bp * 0.0005);
+            const bid = bp + randomChange;
+            const ask = bid + (bp * 0.00015);
+            
+            const isYen = selectedAsset.includes('JPY');
+            const precision = isYen ? 3 : 5;
+            
+            document.getElementById('sim-bid').innerText = bid.toFixed(precision);
+            document.getElementById('sim-ask').innerText = ask.toFixed(precision);
+        }
+
+        // TradingView Embed loader
+        function loadTradingViewWidget(symbol) {
+            const container = document.getElementById('tv-chart-container');
+            container.innerHTML = ''; 
+            const div = document.createElement('div');
+            div.id = 'tradingview_widget';
+            div.style.height = '100%';
+            div.style.width = '100%';
+            container.appendChild(div);
+            
+            new TradingView.widget({
+                "autosize": true,
+                "symbol": "FX:" + symbol,
+                "interval": "5",
+                "timezone": "Etc/UTC",
+                "theme": "dark",
+                "style": "1",
+                "locale": "br",
+                "enable_publishing": false,
+                "hide_side_toolbar": false,
+                "allow_symbol_change": false,
+                "container_id": "tradingview_widget",
+                "studies": [
+                    "RSI@tv-basicstudies",
+                    "Stochastic@tv-basicstudies"
+                ],
+                "overrides": {
+                    "paneProperties.background": "#07070a",
+                    "paneProperties.vertGridProperties.color": "rgba(212, 175, 55, 0.02)",
+                    "paneProperties.horzGridProperties.color": "rgba(212, 175, 55, 0.02)",
+                    "mainSeriesProperties.candleStyle.upColor": "#00e49a",
+                    "mainSeriesProperties.candleStyle.downColor": "#ff4466",
+                    "mainSeriesProperties.candleStyle.drawWick": true,
+                    "mainSeriesProperties.candleStyle.wickUpColor": "#00e49a",
+                    "mainSeriesProperties.candleStyle.wickDownColor": "#ff4466",
+                    "mainSeriesProperties.candleStyle.borderUpColor": "#00e49a",
+                    "mainSeriesProperties.candleStyle.borderDownColor": "#ff4466"
+                }
+            });
+        }
+
+        // Selecionar Ativo coloca o sistema em estado "AGUARDE"
+        function selectAsset(asset) {
+            selectedAsset = asset;
+            document.querySelectorAll('.asset-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-goldMet', 'bg-goldMet/10', 'text-goldMet');
+                btn.classList.add('border-goldMet/10', 'bg-transparent', 'text-gray-400');
+            });
+            const activeBtn = document.getElementById('btn-' + asset);
+            activeBtn.classList.remove('border-goldMet/10', 'bg-transparent', 'text-gray-400');
+            activeBtn.classList.add('active', 'border-goldMet', 'bg-goldMet/10', 'text-goldMet');
+
+            document.getElementById('chart-pair-name').innerText = "FX:" + asset;
+            loadTradingViewWidget(symbolMapping[asset]);
+            simulateTicks();
+            
+            // Limpa o sinal atual e induz o estado de análise (uncheck)
+            signalTriggeredForCurrentSetup = false;
+            resetChecklistToWaitState();
+        }
+
+        // Selecionar Direção coloca o sistema em estado "AGUARDE"
+        function selectDirection(dir) {
+            selectedDirection = dir;
+            const compraBtn = document.getElementById('btn-dir-compra');
+            const vendaBtn = document.getElementById('btn-dir-venda');
+
+            if(dir === 'COMPRA') {
+                compraBtn.className = "p-2.5 rounded border border-opGreen/20 bg-opGreen/5 text-opGreen font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300 shadow-[0_0_10px_rgba(0,228,154,0.05)]";
+                vendaBtn.className = "p-2.5 rounded border border-gray-800 bg-transparent text-gray-500 hover:text-opRed/80 hover:border-opRed/20 hover:bg-opRed/5 font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300";
+            } else {
+                vendaBtn.className = "p-2.5 rounded border border-opRed/20 bg-opRed/5 text-opRed font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300 shadow-[0_0_10px_rgba(255,68,102,0.05)]";
+                compraBtn.className = "p-2.5 rounded border border-gray-800 bg-transparent text-gray-500 hover:text-opGreen/80 hover:border-opGreen/20 hover:bg-opGreen/5 font-semibold tracking-wider text-xs flex items-center justify-center gap-1.5 transition-all duration-300";
+            }
+
+            adaptChecklistText();
+            
+            // Limpa o sinal e redefine confluências
+            signalTriggeredForCurrentSetup = false;
+            resetChecklistToWaitState();
+        }
+
+        // Reseta o checklist desmarcando itens para induzir o estado "AGUARDE"
+        function resetChecklistToWaitState() {
+            document.getElementById('chk-d1').checked = true;
+            document.getElementById('chk-h1').checked = true;
+            document.getElementById('chk-wicks').checked = true;
+            document.getElementById('chk-h-line').checked = true;
+            document.getElementById('chk-breakout').checked = true;
+            
+            // Itens de confirmação decisivos ficam desmarcados
+            document.getElementById('chk-body').checked = false;
+            document.getElementById('chk-pullback').checked = false;
+            document.getElementById('chk-s-r').checked = false;
+            document.getElementById('chk-rejection').checked = false;
+            document.getElementById('chk-rsi').checked = false;
+            document.getElementById('chk-stoch').checked = false;
+
+            calculateConfidence();
+        }
+
+        // Adapta os textos do checklist com base na direção da tendência
+        function adaptChecklistText() {
+            const isCompra = selectedDirection === 'COMPRA';
+            document.getElementById('chk-txt-d1').innerText = isCompra ? "ALTA" : "BAIXA";
+            document.getElementById('chk-txt-wicks').innerText = isCompra ? 
+                `2 Pavios de VENDA conectando no mesmo nível (+10%)` : 
+                `2 Pavios de COMPRA conectando no mesmo nível (+10%)`;
+            document.getElementById('chk-txt-s-r').innerText = isCompra ? 
+                "Resistência virou Suporte (+5%)" : 
+                "Suporte virou Resistência (+5%)";
+            document.getElementById('chk-txt-rsi').innerText = isCompra ? 
+                "RSI(14) acima de 50 (Compra) (+10%)" : 
+                "RSI(14) abaixo de 50 (Venda) (+10%)";
+            document.getElementById('chk-txt-stoch').innerText = isCompra ? 
+                "Estocástico cruzado pra CIMA (+10%)" : 
+                "Estocástico cruzado pra BAIXO (+10%)";
+        }
+
+        // Inicializador de Áudio e Notificações Browser
+        function initiateTerminal(silent = false) {
+            if (terminalSynchronized) return;
+
+            if ("Notification" in window && !silent) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        notificationsEnabled = true;
+                    }
+                });
+            }
+
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                if (!silent) {
+                    playVoiceAlert(selectedAsset, selectedDirection);
+                }
+                
+                const btn = document.getElementById('auth-btn');
+                btn.innerHTML = `<i data-lucide="shield" class="w-4 h-4"></i> TERMINAL PRONTO`;
+                btn.classList.add('border-opGreen', 'text-opGreen');
+                btn.classList.remove('border-goldMet', 'text-goldMet');
+                lucide.createIcons();
+                
+                terminalSynchronized = true;
+            } catch(e) {
+                console.log("Falha ao inicializar o AudioContext: ", e);
+            }
+        }
+
+        // Alerta por Voz Sintetizada em Português
+        function playVoiceAlert(asset, direction) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                let assetSpeech = asset;
+                if (asset === 'EURUSD') assetSpeech = 'Euro Dólar';
+                else if (asset === 'GBPJPY') assetSpeech = 'Libra Iene';
+                else if (asset === 'EURJPY') assetSpeech = 'Euro Iene';
+                else if (asset === 'USDJPY') assetSpeech = 'Dólar Iene';
+                else if (asset === 'GBPUSD') assetSpeech = 'Libra Dólar';
+                else if (asset === 'EURGBP') assetSpeech = 'Euro Libra';
+
+                const dirSpeech = direction === 'COMPRA' ? 'Compra' : 'Venda';
+                const message = `Atenção. Entrada de ${dirSpeech} confirmada no par ${assetSpeech}.`;
+
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 1.05; 
+                utterance.pitch = 1.0;
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Countdown do timer da vela M5 real usando calculo UTC estrito
+        function updateCountdown() {
+            const now = new Date();
+            const utcMinutes = now.getUTCMinutes();
+            const utcSeconds = now.getUTCSeconds();
+
+            // Próximo fechamento em múltiplos de 5 min (Ex: 00, 05, 10, etc.)
+            const currentMs = (utcMinutes % 5) * 60000 + utcSeconds * 1000 + now.getUTCMilliseconds();
+            const totalMsIn5Min = 5 * 60 * 1000;
+            let diffMs = totalMsIn5Min - currentMs;
+            
+            if (diffMs < 0) diffMs = 0;
+
+            const m = Math.floor(diffMs / 60000);
+            const s = Math.floor((diffMs % 60000) / 1000);
+            
+            document.getElementById('countdown').innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+            // Sistema de verificação automática na transição de velas
+            const currentCandleBlock = Math.floor(utcMinutes / 5);
+            const currentBlockId = `${now.getUTCHours()}:${currentCandleBlock}`;
+            
+            if (lastCandleBlockId !== null && currentBlockId !== lastCandleBlockId) {
+                // Ao abrir a nova vela M5, o setup redefine para o estado de "Aguarde" analisando as confluências
+                signalTriggeredForCurrentSetup = false;
+                resetChecklistToWaitState();
+            }
+            lastCandleBlockId = currentBlockId;
+        }
+
+        // Cálculo dinâmico da porcentagem de confiança baseado nos pesos
+        function calculateConfidence() {
+            let total = 0;
+            if(document.getElementById('chk-d1').checked) total += 15;
+            if(document.getElementById('chk-h1').checked) total += 15;
+            if(document.getElementById('chk-wicks').checked) total += 10;
+            if(document.getElementById('chk-h-line').checked) total += 10;
+            if(document.getElementById('chk-breakout').checked) total += 10;
+            if(document.getElementById('chk-body').checked) total += 10;
+            if(document.getElementById('chk-pullback').checked) total += 10;
+            if(document.getElementById('chk-s-r').checked) total += 5;
+            if(document.getElementById('chk-rejection').checked) total += 5;
+            if(document.getElementById('chk-rsi').checked) total += 10;
+            if(document.getElementById('chk-stoch').checked) total += 10;
+
+            confidenceScore = total;
+            
+            // Atualizar UI
+            document.getElementById('conf-pct').innerText = total + "%";
+            
+            // Ajustar círculo de progresso
+            const r = 48;
+            const circ = 2 * Math.PI * r;
+            const offset = circ - (total / 100) * circ;
+            const circleEl = document.getElementById('progress-circle');
+            circleEl.style.strokeDashoffset = offset;
+
+            // Cores do progresso baseado no score
+            if(total >= 100) {
+                circleEl.style.stroke = "#00e49a"; // verde
+            } else if(total >= 70) {
+                circleEl.style.stroke = "#D4AF37"; // ouro
+            } else {
+                circleEl.style.stroke = "#ff4466"; // vermelho
+            }
+
+            const badge = document.getElementById('badge-status');
+            const verdict = document.getElementById('verdict');
+            const banner = document.getElementById('trigger-banner');
+
+            // SÓ LIBERA E SINALIZA A ENTRADA SE O SETUP ESTIVER 100% COMPLETO (Todas as confluências batendo)
+            if(total >= 100) {
+                badge.innerText = "ENTRADA CONFIRMADA ✅";
+                badge.className = "px-3.5 py-1.5 bg-opGreen/15 border border-opGreen/50 rounded font-bold font-mono text-xs text-opGreen tracking-wider shadow-[0_0_15px_rgba(0,228,154,0.15)]";
+                verdict.innerText = "CONFLUÊNCIA MÁXIMA — OPERE";
+                verdict.className = "text-[9px] font-mono uppercase tracking-widest text-opGreen font-semibold mt-1";
+                banner.classList.remove('hidden');
+
+                // Executa ações de sinalização uma única vez ao atingir 100%
+                if (!signalTriggeredForCurrentSetup) {
+                    executeSignalEntry();
+                    signalTriggeredForCurrentSetup = true;
+                }
+            } else {
+                // Caso contrário, permanece no estado de AGUARDE
+                badge.innerText = "AGUARDE ⏳";
+                badge.className = "px-3.5 py-1.5 bg-goldMet/10 border border-goldMet/30 rounded font-bold font-mono text-xs text-goldMet tracking-wider animate-pulse";
+                verdict.innerText = "ANALISANDO CONFLUÊNCIAS...";
+                verdict.className = "text-[9px] font-mono uppercase tracking-widest text-goldMet font-semibold mt-1";
+                banner.classList.add('hidden');
+                
+                signalTriggeredForCurrentSetup = false; 
+            }
+        }
+
+        // Executa o disparo do sinal de entrada
+        function executeSignalEntry() {
+            playVoiceAlert(selectedAsset, selectedDirection);
+            dispatchNotification();
+            injectSignalInHistory();
+        }
+
+        // Método para marcar todo o setup (confluência 100%)
+        function forceSyncAllConfluences() {
+            document.getElementById('chk-d1').checked = true;
+            document.getElementById('chk-h1').checked = true;
+            document.getElementById('chk-wicks').checked = true;
+            document.getElementById('chk-h-line').checked = true;
+            document.getElementById('chk-breakout').checked = true;
+            document.getElementById('chk-body').checked = true;
+            document.getElementById('chk-pullback').checked = true;
+            document.getElementById('chk-s-r').checked = true;
+            document.getElementById('chk-rejection').checked = true;
+            document.getElementById('chk-rsi').checked = true;
+            document.getElementById('chk-stoch').checked = true;
+
+            calculateConfidence();
+        }
+
+        // Limpar checklist
+        function resetChecklist() {
+            document.getElementById('chk-d1').checked = false;
+            document.getElementById('chk-h1').checked = false;
+            document.getElementById('chk-wicks').checked = false;
+            document.getElementById('chk-h-line').checked = false;
+            document.getElementById('chk-breakout').checked = false;
+            document.getElementById('chk-body').checked = false;
+            document.getElementById('chk-pullback').checked = false;
+            document.getElementById('chk-s-r').checked = false;
+            document.getElementById('chk-rejection').checked = false;
+            document.getElementById('chk-rsi').checked = false;
+            document.getElementById('chk-stoch').checked = false;
+
+            signalTriggeredForCurrentSetup = false;
+            calculateConfidence();
+        }
+
+        // Envio de notificações
+        function dispatchNotification() {
+            const timeStr = getRealUTCTimeString(false);
+            const toast = document.getElementById('toast');
+            const toastBody = document.getElementById('toast-body');
+            
+            toastBody.innerHTML = `
+                🎯 PAR: ${selectedAsset}<br>
+                📈 DIREÇÃO: ${selectedDirection}<br>
+                ⏰ HORÁRIO: ${timeStr}<br>
+                🔔 CONFLUÊNCIA MÁXIMA DETECTADA — ENTRE AGORA
+            `;
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.remove('translate-x-96');
+            }, 10);
+
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification(`🎯 SNIPER PRO: ${selectedAsset}`, {
+                    body: `DIREÇÃO: ${selectedDirection}\n⏰ HORÁRIO: ${timeStr}\n🔔 SETUP CONFIRMADO`,
+                    silent: true
+                });
+            }
+
+            setTimeout(() => {
+                closeToast();
+            }, 6000);
+        }
+
+        function closeToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.add('translate-x-96');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 500);
+        }
+
+        // Inserir sinal ativo no histórico
+        function injectSignalInHistory() {
+            const tbody = document.getElementById('history-tbody');
+            const timeStr = getRealUTCTimeString(true);
+            
+            let entrada, sl, tp;
+            if(selectedAsset === 'EURUSD') { 
+                entrada = '1.08540'; 
+                sl = selectedDirection === 'COMPRA' ? '1.08470':'1.08610'; 
+                tp = selectedDirection === 'COMPRA' ? '1.08700':'1.08380'; 
+            } else if(selectedAsset === 'GBPJPY') { 
+                entrada = '191.480'; 
+                sl = selectedDirection === 'COMPRA' ? '191.330':'191.630'; 
+                tp = selectedDirection === 'COMPRA' ? '191.800':'191.160'; 
+            } else if(selectedAsset === 'EURJPY') { 
+                entrada = '163.220'; 
+                sl = selectedDirection === 'COMPRA' ? '163.070':'163.370'; 
+                tp = selectedDirection === 'COMPRA' ? '163.550':'162.900'; 
+            } else { 
+                entrada = '1.27250'; 
+                sl = selectedDirection === 'COMPRA' ? '1.27150':'1.27350'; 
+                tp = selectedDirection === 'COMPRA' ? '1.27450':'1.27050'; 
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = "hover:bg-white/[0.01] transition-all border-b border-gray-900/40 bg-goldMet/5";
+            tr.innerHTML = `
+                <td class="py-3 px-3 text-goldMet font-semibold">${timeStr}</td>
+                <td class="py-3 px-3 text-white font-bold">${selectedAsset}</td>
+                <td class="py-3 px-3"><span class="${selectedDirection === 'COMPRA' ? 'text-opGreen' : 'text-opRed'} font-semibold">${selectedDirection} ${selectedDirection==='COMPRA'?'📈':'📉'}</span></td>
+                <td class="py-3 px-3 text-right text-gray-300">${entrada}</td>
+                <td class="py-3 px-3 text-right text-opRed/70">${sl}</td>
+                <td class="py-3 px-3 text-right text-opGreen/70">${tp}</td>
+                <td class="py-3 px-3 text-center text-goldMet font-bold">100%</td>
+                <td class="py-3 px-3 text-center"><span class="px-2 py-0.5 bg-yellow-500/10 text-goldMet text-[10px] font-bold rounded">ATIVO ⏳</span></td>
+                <td class="py-3 px-3 text-center">
+                    <button onclick="copySignal('${selectedAsset}', '${selectedDirection}', '${entrada}', '${sl}', '${tp}', '100%')" class="text-goldMet hover:text-white transition-all text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 mx-auto font-mono">
+                        <i data-lucide="copy" class="w-3 h-3"></i> COPIAR
+                    </button>
+                </td>
+            `;
+
+            tbody.insertBefore(tr, tbody.firstChild);
+            lucide.createIcons();
+        }
+
+        // Copiar sinal para a área de transferência
+        function copySignal(asset, dir, entry, sl, tp, conf) {
+            const format = `🎯 TRADING SNIPER PRO\n=====================\nAsset: ${asset}\nDirection: ${dir}\nEntry: ${entry}\nStop Loss: ${sl}\nTake Profit: ${tp}\nConfidence: ${conf}\n=====================\n[ENTRE NA PRÓXIMA VELA M5]`;
+            navigator.clipboard.writeText(format).then(() => {
+                alert("Sinal copiado com sucesso!");
+            });
+        }
+    </script>
+</body>
+</html>
